@@ -1,0 +1,384 @@
+{
+  "cohort_summary": {
+    "raw_encounters": 101766,
+    "unique_patients": 67580,
+    "readmitted_under_30": 6129,
+    "readmission_rate_pct": 9.07,
+    "avg_time_in_hospital": 4.31,
+    "avg_num_medications": 15.77,
+    "age_breakdown": [
+      {
+        "age_group": "0-10",
+        "patients": 63,
+        "readmit_rate": 1.59
+      },
+      {
+        "age_group": "10-20",
+        "patients": 357,
+        "readmit_rate": 5.88
+      },
+      {
+        "age_group": "20-30",
+        "patients": 1004,
+        "readmit_rate": 8.07
+      },
+      {
+        "age_group": "30-40",
+        "patients": 2519,
+        "readmit_rate": 7.19
+      },
+      {
+        "age_group": "40-50",
+        "patients": 6494,
+        "readmit_rate": 7.48
+      },
+      {
+        "age_group": "50-60",
+        "patients": 11903,
+        "readmit_rate": 7.19
+      },
+      {
+        "age_group": "60-70",
+        "patients": 15228,
+        "readmit_rate": 9.1
+      },
+      {
+        "age_group": "70-80",
+        "patients": 17331,
+        "readmit_rate": 10.32
+      },
+      {
+        "age_group": "80-90",
+        "patients": 10931,
+        "readmit_rate": 10.69
+      },
+      {
+        "age_group": "90-100",
+        "patients": 1750,
+        "readmit_rate": 9.2
+      }
+    ],
+    "diag_breakdown": [
+      {
+        "category": "Circulatory",
+        "patients": 20872,
+        "readmit_rate": 9.77
+      },
+      {
+        "category": "Other",
+        "patients": 11723,
+        "readmit_rate": 9.03
+      },
+      {
+        "category": "Respiratory",
+        "patients": 9244,
+        "readmit_rate": 7.29
+      },
+      {
+        "category": "Digestive",
+        "patients": 6281,
+        "readmit_rate": 8.1
+      },
+      {
+        "category": "Diabetes",
+        "patients": 5149,
+        "readmit_rate": 9.59
+      },
+      {
+        "category": "Injury",
+        "patients": 4499,
+        "readmit_rate": 10.85
+      },
+      {
+        "category": "Musculoskeletal",
+        "patients": 3879,
+        "readmit_rate": 8.56
+      },
+      {
+        "category": "Genitourinary",
+        "patients": 3378,
+        "readmit_rate": 9.12
+      },
+      {
+        "category": "Neoplasms",
+        "patients": 2555,
+        "readmit_rate": 8.85
+      }
+    ],
+    "stay_breakdown": [
+      {
+        "days": 1,
+        "patients": 9922,
+        "readmit_rate": 6.64
+      },
+      {
+        "days": 2,
+        "patients": 11610,
+        "readmit_rate": 7.87
+      },
+      {
+        "days": 3,
+        "patients": 11996,
+        "readmit_rate": 8.39
+      },
+      {
+        "days": 4,
+        "patients": 9111,
+        "readmit_rate": 8.78
+      },
+      {
+        "days": 5,
+        "patients": 6544,
+        "readmit_rate": 9.84
+      },
+      {
+        "days": 6,
+        "patients": 4933,
+        "readmit_rate": 10.89
+      },
+      {
+        "days": 7,
+        "patients": 3817,
+        "readmit_rate": 11.42
+      },
+      {
+        "days": 8,
+        "patients": 2800,
+        "readmit_rate": 12.36
+      },
+      {
+        "days": 9,
+        "patients": 1888,
+        "readmit_rate": 12.18
+      },
+      {
+        "days": 10,
+        "patients": 1487,
+        "readmit_rate": 12.24
+      },
+      {
+        "days": 11,
+        "patients": 1184,
+        "readmit_rate": 9.46
+      },
+      {
+        "days": 12,
+        "patients": 907,
+        "readmit_rate": 12.57
+      },
+      {
+        "days": 13,
+        "patients": 751,
+        "readmit_rate": 10.39
+      },
+      {
+        "days": 14,
+        "patients": 630,
+        "readmit_rate": 11.27
+      }
+    ]
+  },
+  "model_metrics": [
+    {
+      "id": "random_forest",
+      "name": "Random Forest",
+      "accuracy": 0.9489,
+      "precision": 0.991,
+      "recall": 0.9058,
+      "roc_auc": 0.9756
+    },
+    {
+      "id": "decision_tree",
+      "name": "Decision Tree",
+      "accuracy": 0.9128,
+      "precision": 0.931,
+      "recall": 0.8914,
+      "roc_auc": 0.9365
+    },
+    {
+      "id": "logistic_regression",
+      "name": "Logistic Regression",
+      "accuracy": 0.5931,
+      "precision": 0.5967,
+      "recall": 0.5702,
+      "roc_auc": 0.6335
+    }
+  ],
+  "feature_importances": {
+    "random_forest": [
+      {
+        "feature": "age",
+        "importance": 0.1144
+      },
+      {
+        "feature": "time_in_hospital",
+        "importance": 0.0897
+      },
+      {
+        "feature": "discharge_disposition_id_2",
+        "importance": 0.0722
+      },
+      {
+        "feature": "num_procedures",
+        "importance": 0.0674
+      },
+      {
+        "feature": "insulin",
+        "importance": 0.0663
+      },
+      {
+        "feature": "number_diagnoses",
+        "importance": 0.0653
+      },
+      {
+        "feature": "metformin",
+        "importance": 0.0538
+      },
+      {
+        "feature": "num_medications",
+        "importance": 0.0465
+      },
+      {
+        "feature": "gender_1",
+        "importance": 0.0422
+      },
+      {
+        "feature": "level1_diag1_1.0",
+        "importance": 0.037
+      }
+    ],
+    "decision_tree": [
+      {
+        "feature": "time_in_hospital",
+        "importance": 0.3739
+      },
+      {
+        "feature": "age",
+        "importance": 0.1086
+      },
+      {
+        "feature": "discharge_disposition_id_2",
+        "importance": 0.0869
+      },
+      {
+        "feature": "num_medications",
+        "importance": 0.0524
+      },
+      {
+        "feature": "num_procedures",
+        "importance": 0.0509
+      },
+      {
+        "feature": "number_diagnoses",
+        "importance": 0.0485
+      },
+      {
+        "feature": "gender_1",
+        "importance": 0.0302
+      },
+      {
+        "feature": "insulin",
+        "importance": 0.0271
+      },
+      {
+        "feature": "level1_diag1_1.0",
+        "importance": 0.0255
+      },
+      {
+        "feature": "admission_source_id_7",
+        "importance": 0.0173
+      }
+    ],
+    "logistic_regression": [
+      {
+        "feature": "discharge_disposition_id_10",
+        "importance": 0.1234
+      },
+      {
+        "feature": "chlorpropamide",
+        "importance": 0.0568
+      },
+      {
+        "feature": "acarbose",
+        "importance": 0.0506
+      },
+      {
+        "feature": "nateglinide",
+        "importance": 0.0483
+      },
+      {
+        "feature": "discharge_disposition_id_2",
+        "importance": 0.048
+      },
+      {
+        "feature": "admission_source_id_4",
+        "importance": 0.0412
+      },
+      {
+        "feature": "glyburide-metformin",
+        "importance": 0.0406
+      },
+      {
+        "feature": "glimepiride",
+        "importance": 0.0334
+      },
+      {
+        "feature": "tolazamide",
+        "importance": 0.031
+      },
+      {
+        "feature": "pioglitazone",
+        "importance": 0.0307
+      }
+    ]
+  },
+  "feature_cols": [
+    "age",
+    "time_in_hospital",
+    "num_procedures",
+    "num_medications",
+    "number_outpatient_log1p",
+    "number_emergency_log1p",
+    "number_inpatient_log1p",
+    "number_diagnoses",
+    "metformin",
+    "repaglinide",
+    "nateglinide",
+    "chlorpropamide",
+    "glimepiride",
+    "glipizide",
+    "glyburide",
+    "pioglitazone",
+    "rosiglitazone",
+    "acarbose",
+    "tolazamide",
+    "insulin",
+    "glyburide-metformin",
+    "AfricanAmerican",
+    "Asian",
+    "Caucasian",
+    "Hispanic",
+    "Other",
+    "gender_1",
+    "admission_type_id_3",
+    "admission_type_id_5",
+    "discharge_disposition_id_2",
+    "discharge_disposition_id_7",
+    "discharge_disposition_id_10",
+    "discharge_disposition_id_18",
+    "admission_source_id_4",
+    "admission_source_id_7",
+    "admission_source_id_9",
+    "max_glu_serum_1.0",
+    "A1Cresult_0",
+    "A1Cresult_1",
+    "level1_diag1_1.0",
+    "level1_diag1_2.0",
+    "level1_diag1_3.0",
+    "level1_diag1_4.0",
+    "level1_diag1_5.0",
+    "level1_diag1_6.0",
+    "level1_diag1_7.0",
+    "level1_diag1_8.0"
+  ]
+}

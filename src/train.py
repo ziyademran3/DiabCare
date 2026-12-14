@@ -1,0 +1,202 @@
+import json
+import os
+import warnings
+import joblib
+import numpy as np
+import pandas as pd
+import scipy.stats as sp_stats
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, precision_score, recall_score, roc_auc_score
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import NearestNeighbors
+from sklearn.tree import DecisionTreeClassifier
+
+from src.preprocessing import FEATURE_SET_NO_INT, MED_KEYS, map_diag_level1
+
+warnings.filterwarnings("ignore")
+
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CSV_PATH = os.path.join(ROOT_DIR, "data", "diabetic_data.csv")
+MODELS_DIR = os.path.join(ROOT_DIR, "models")
+REPORTS_DIR = os.path.join(ROOT_DIR, "reports")
+
+
+def simple_smote(X: pd.DataFrame, y: pd.Series, random_state: int = 20):
+    """Synthesize minority-class samples using 5-nearest-neighbor interpolation."""
+    rng = np.random.default_rng(random_state)
+    X_arr = X.to_numpy(dtype=np.float64)
+    y_arr = y.to_numpy(dtype=np.int64)
+    minority_idx = np.where(y_arr == 1)[0]
+    majority_count = int(np.sum(y_arr == 0))
+    n_synthetic = majority_count - len(minority_idx)
+    if n_synthetic <= 0:
+        return X, y
+
+    X_min = X_arr[minority_idx]
+    nn = NearestNeighbors(n_neighbors=6).fit(X_min)
+    _, indices = nn.kneighbors(X_min)
+
+    synth = np.zeros((n_synthetic, X_arr.shape[1]), dtype=np.float64)
+    for i in range(n_synthetic):
+        idx = rng.integers(0, len(X_min))
+        neighbor_idx = indices[idx, rng.integers(1, 6)]
+        alpha = rng.random()
+        synth[i] = X_min[idx] + alpha * (X_min[neighbor_idx] - X_min[idx])
+
+    X_res = np.vstack([X_arr, synth])
+    y_res = np.concatenate([y_arr, np.ones(n_synthetic, dtype=np.int64)])
+    return pd.DataFrame(X_res, columns=X.columns), pd.Series(y_res)
+
+
+def train():
+    os.makedirs(MODELS_DIR, exist_ok=True)
+    os.makedirs(REPORTS_DIR, exist_ok=True)
+
+    print(f"Loading dataset from {CSV_PATH}...")
+    df = pd.read_csv(CSV_PATH)
+    raw_rows = len(df)
+
+    df = df.drop(["weight", "payer_code", "medical_specialty", "citoglipton", "examide"], axis=1)
+    mask_drop = (
+        (df["diag_1"] == "?")
+        | (df["diag_2"] == "?")
+        | (df["diag_3"] == "?")
+        | (df["race"] == "?")
+        | (df["discharge_disposition_id"] == 11)
+        | (df["gender"] == "Unknown/Invalid")
+    )
+    df = df.loc[~mask_drop].copy()
+
+    df["service_utilization"] = df["number_outpatient"] + df["number_emergency"] + df["number_inpatient"]
+    df["numchange"] = sum(df[col].isin(["Up", "Down"]).astype(int) for col in MED_KEYS)
+
+    df["admission_type_id"] = df["admission_type_id"].replace({2: 1, 7: 1, 6: 5, 8: 5})
+    df["discharge_disposition_id"] = df["discharge_disposition_id"].replace(
+        {6: 1, 8: 1, 9: 1, 13: 1, 3: 2, 4: 2, 5: 2, 14: 2, 22: 2, 23: 2, 24: 2,
+         12: 10, 15: 10, 16: 10, 17: 10, 25: 18, 26: 18}
+    )
+    df["admission_source_id"] = df["admission_source_id"].replace(
+        {2: 1, 3: 1, 5: 4, 6: 4, 10: 4, 22: 4, 25: 4,
+         15: 9, 17: 9, 20: 9, 21: 9, 13: 11, 14: 11}
+    )
+
+    df["change"] = df["change"].replace({"Ch": 1, "No": 0}).astype(int)
+    df["gender"] = df["gender"].replace({"Male": 1, "Female": 0}).astype(int)
+    df["diabetesMed"] = df["diabetesMed"].replace({"Yes": 1, "No": 0}).astype(int)
+    for col in MED_KEYS:
+        df[col] = df[col].replace({"No": 0, "Steady": 1, "Up": 1, "Down": 1}).astype(int)
+
+    df["A1Cresult"] = df["A1Cresult"].replace({">7": 1, ">8": 1, "Norm": 0, "None": -99}).fillna(-99).astype(int)
+    df["max_glu_serum"] = df["max_glu_serum"].replace({">200": 1, ">300": 1, "Norm": 0, "None": -99}).fillna(-99).astype(float)
+
+    age_map = {f"[{10*i}-{10*(i+1)})": i + 1 for i in range(10)}
+    df["age"] = df["age"].replace(age_map).astype(int)
+    df["readmitted"] = df["readmitted"].replace({">30": 0, "<30": 1, "NO": 0}).astype(int)
+    df["level1_diag1"] = df["diag_1"].apply(map_diag_level1)
+
+    df["number_outpatient_log1p"] = np.log1p(df["number_outpatient"])
+    df["number_emergency_log1p"] = np.log1p(df["number_emergency"])
+    df["number_inpatient_log1p"] = np.log1p(df["number_inpatient"])
+
+    df_unique = df.drop_duplicates(subset=["patient_nbr"], keep="first").copy()
+
+    age_labels = {i + 1: f"{10*i}-{10*(i+1)}" for i in range(10)}
+    age_stats = df_unique.groupby("age")["readmitted"].agg(["count", "mean"]).reset_index()
+    diag_names = {
+        1.0: "Circulatory", 2.0: "Respiratory", 3.0: "Digestive", 4.0: "Diabetes",
+        5.0: "Injury", 6.0: "Musculoskeletal", 7.0: "Genitourinary", 8.0: "Neoplasms", 0.0: "Other",
+    }
+    diag_stats = df_unique.groupby("level1_diag1")["readmitted"].agg(["count", "mean"]).reset_index().sort_values("count", ascending=False)
+    stay_stats = df_unique.groupby("time_in_hospital")["readmitted"].agg(["count", "mean"]).reset_index()
+
+    cohort_summary = {
+        "raw_encounters": int(raw_rows),
+        "unique_patients": int(len(df_unique)),
+        "readmitted_under_30": int(df_unique["readmitted"].sum()),
+        "readmission_rate_pct": round(float(df_unique["readmitted"].mean()) * 100, 2),
+        "avg_time_in_hospital": round(float(df_unique["time_in_hospital"].mean()), 2),
+        "avg_num_medications": round(float(df_unique["num_medications"].mean()), 2),
+        "age_breakdown": [
+            {"age_group": age_labels[int(r["age"])], "patients": int(r["count"]), "readmit_rate": round(float(r["mean"]) * 100, 2)}
+            for _, r in age_stats.iterrows()
+        ],
+        "diag_breakdown": [
+            {"category": diag_names.get(float(r["level1_diag1"]), "Other"), "patients": int(r["count"]), "readmit_rate": round(float(r["mean"]) * 100, 2)}
+            for _, r in diag_stats.iterrows()
+        ],
+        "stay_breakdown": [
+            {"days": int(r["time_in_hospital"]), "patients": int(r["count"]), "readmit_rate": round(float(r["mean"]) * 100, 2)}
+            for _, r in stay_stats.iterrows()
+        ],
+    }
+
+    numerics = [
+        "age", "time_in_hospital", "num_lab_procedures", "num_procedures",
+        "num_medications", "number_diagnoses", "numchange",
+        "number_outpatient_log1p", "number_emergency_log1p", "number_inpatient_log1p",
+    ]
+    scaler_stats = {}
+    for col in numerics:
+        mean_val = float(df_unique[col].mean())
+        std_val = float(df_unique[col].std(ddof=0))
+        scaler_stats[col] = {"mean": mean_val, "std": std_val if std_val > 0 else 1.0}
+        df_unique[col] = (df_unique[col] - mean_val) / scaler_stats[col]["std"]
+
+    z_mask = (np.abs(sp_stats.zscore(df_unique[numerics])) < 3).all(axis=1)
+    df2 = df_unique.loc[z_mask].copy()
+    df2["level1_diag1"] = df2["level1_diag1"].astype("object")
+
+    df_pd = pd.get_dummies(
+        df2,
+        columns=["gender", "admission_type_id", "discharge_disposition_id", "admission_source_id", "max_glu_serum", "A1Cresult", "level1_diag1"],
+        drop_first=True,
+    )
+    df_pd = pd.concat([df_pd, pd.get_dummies(df_pd["race"])], axis=1)
+    df_pd.drop(["race"], inplace=True, axis=1)
+
+    feature_cols = [c for c in FEATURE_SET_NO_INT if c in df_pd.columns]
+    X = df_pd[feature_cols].astype(float)
+    y = df_pd["readmitted"].astype(int)
+
+    X_res, y_res = simple_smote(X, y, random_state=20)
+    X_train, X_test, y_train, y_test = train_test_split(X_res, y_res, test_size=0.20, random_state=0)
+
+    models_cfg = {
+        "random_forest": ("Random Forest", RandomForestClassifier(n_estimators=25, max_depth=25, criterion="gini", min_samples_split=10, random_state=42, n_jobs=-1)),
+        "decision_tree": ("Decision Tree", DecisionTreeClassifier(max_depth=28, criterion="entropy", min_samples_split=10, random_state=42)),
+        "logistic_regression": ("Logistic Regression", LogisticRegression(max_iter=1000, random_state=42)),
+    }
+
+    trained_models = {}
+    model_metrics = []
+    feature_importances = {}
+
+    for key, (label, clf) in models_cfg.items():
+        clf.fit(X_train, y_train)
+        preds = clf.predict(X_test)
+        probs = clf.predict_proba(X_test)[:, 1]
+        metrics = {
+            "id": key,
+            "name": label,
+            "accuracy": round(float(accuracy_score(y_test, preds)), 4),
+            "precision": round(float(precision_score(y_test, preds)), 4),
+            "recall": round(float(recall_score(y_test, preds)), 4),
+            "roc_auc": round(float(roc_auc_score(y_test, probs)), 4),
+        }
+        model_metrics.append(metrics)
+        trained_models[key] = clf
+
+        imp = clf.feature_importances_ if hasattr(clf, "feature_importances_") else np.abs(clf.coef_[0]) / (np.abs(clf.coef_[0]).sum() + 1e-9)
+        top_idx = np.argsort(imp)[::-1][:10]
+        feature_importances[key] = [{"feature": feature_cols[i], "importance": round(float(imp[i]), 4)} for i in top_idx]
+        print(f"{label}: Acc={metrics['accuracy']} Prec={metrics['precision']} Rec={metrics['recall']}")
+
+    joblib.dump({"models": trained_models, "feature_cols": feature_cols, "scaler_stats": scaler_stats}, os.path.join(MODELS_DIR, "models.joblib"))
+    with open(os.path.join(REPORTS_DIR, "metadata.json"), "w", encoding="utf-8") as f:
+        json.dump({"cohort_summary": cohort_summary, "model_metrics": model_metrics, "feature_importances": feature_importances, "feature_cols": feature_cols}, f, indent=2)
+    print("Training complete. Saved models/models.joblib and reports/metadata.json.")
+
+
+if __name__ == "__main__":
+    train()

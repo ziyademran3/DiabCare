@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="ar">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DiabCare — Hospital Readmission Risk Prediction</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%230E7C86'/%3E%3Cpath d='M18 6.5C18 6.5 10.5 14.8 10.5 20.5a7.5 7.5 0 0 0 15 0C25.5 14.8 18 6.5 18 6.5Z' fill='none' stroke='%23fff' stroke-width='2.1' stroke-linejoin='round'/%3E%3Cpath d='M12.5 21h3l1.7-3.6 2.2 5.2 1.6-2.8h2.5' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/styles.css?v=10" />
+  </head>
+  <body>
+    <div id="appRoot" dir="rtl" class="root">
+      <header class="app-header no-print">
+        <div class="hdr">
+          <div class="brand">
+            <div class="brand-mark" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 36 36" fill="none">
+                <path
+                  d="M18 6C18 6 10 14.6 10 20.8a8 8 0 0 0 16 0C26 14.6 18 6 18 6Z"
+                  stroke="#FFFFFF"
+                  stroke-width="2.2"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M11.8 21.2h3.2l1.8-3.8 2.3 5.5 1.7-3h3.4"
+                  stroke="#FFFFFF"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+            <div>
+              <div class="brand-name-row" dir="ltr">
+                <h1 class="brand-title">Diab<span>Care</span></h1>
+                <span class="brand-badge">Readmit AI</span>
+              </div>
+              <p class="brand-sub" data-i18n="appSub">التنبؤ بخطر إعادة دخول مرضى السكري إلى المستشفى خلال 30 يومًا</p>
+            </div>
+          </div>
+
+          <div class="header-controls">
+            <nav class="tab-nav">
+              <button type="button" class="tab on" id="tabPredictor" data-tab="predictor" data-i18n="tabPredictor">
+                تقييم خطر المريض
+              </button>
+              <button type="button" class="tab" id="tabAnalytics" data-tab="analytics" data-i18n="tabAnalytics">
+                تحليل البيانات والنماذج
+              </button>
+            </nav>
+
+            <button type="button" class="btn" id="langToggle">EN</button>
+
+            <span class="status-pill" id="statusPill">
+              <span class="status-dot offline" id="statusDot"></span>
+              <span id="statusText" data-i18n="apiOffline">السيرفر غير متصل</span>
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Page Header: Predictor -->
+      <div id="predictorHeader" class="page-head">
+        <div>
+          <h2 class="page-title" data-i18n="pageTitlePredictor">تقييم خطر المريض</h2>
+          <p class="page-sub" data-i18n="pageSubPredictor">أدخل بيانات الدخول الحالي للمريض لحساب احتمالية إعادة دخوله خلال 30 يومًا.</p>
+        </div>
+        <button type="button" class="btn no-print" id="resetFormBtn" data-i18n="resetForm">إعادة ضبط النموذج</button>
+      </div>
+
+      <!-- Page Header: Analytics -->
+      <div id="analyticsHeader" class="page-head" hidden>
+        <div>
+          <h2 class="page-title" data-i18n="pageTitleAnalytics">تحليل البيانات والنماذج</h2>
+          <p class="page-sub" data-i18n="pageSubAnalytics">مقارنة أداء النماذج الثلاثة والعوامل الأكثر تأثيرًا في إعادة الدخول.</p>
+        </div>
+      </div>
+
+      <div id="errorBanner" class="error-banner" hidden></div>
+
+      <!-- TAB 1: Risk Predictor -->
+      <main id="predictorView" class="layout layout-predictor">
+        <form id="predictForm" class="form-col">
+          <section class="card">
+            <div class="ch">
+              <span class="num">1</span>
+              <div>
+                <h2 data-i18n="secDemographics">البيانات الشخصية</h2>
+                <p data-i18n="secDemographicsSub">الفئة العمرية والنوع والخلفية</p>
+              </div>
+            </div>
+            <div class="g3">
+              <div>
+                <label class="lab" for="age_group" data-i18n="ageGroup">الفئة العمرية</label>
+                <select id="age_group" name="age_group" class="inp" dir="ltr" required>
+                  <option value="" selected disabled data-i18n="selectPlaceholder">اختر...</option>
+                  <option value="1">[0-10)</option>
+                  <option value="2">[10-20)</option>
+                  <option value="3">[20-30)</option>
+                  <option value="4">[30-40)</option>
+                  <option value="5">[40-50)</option>
+                  <option value="6">[50-60)</option>
+                  <option value="7">[60-70)</option>
+                  <option value="8">[70-80)</option>
+                  <option value="9">[80-90)</option>
+                  <option value="10">[90-100)</option>
+                </select>
+              </div>
+              <div>
+                <label class="lab" for="gender" data-i18n="gender">النوع</label>
+                <select id="gender" name="gender" class="inp" required>
+                  <option value="" selected disabled data-i18n="selectPlaceholder">اختر...</option>
+                  <option value="Male" data-i18n="male">ذكر</option>
+                  <option value="Female" data-i18n="female">أنثى</option>
+                </select>
+              </div>
+              <div>
+                <label class="lab" for="race" data-i18n="race">العرق / الخلفية</label>
+                <select id="race" name="race" class="inp" required>
+                  <option value="" selected disabled data-i18n="selectPlaceholder">اختر...</option>
+                  <option value="AfricanAmerican" data-i18n="raceAfricanAmerican">أمريكي من أصل أفريقي</option>
+                  <option value="Caucasian" data-i18n="raceCaucasian">قوقازي</option>
+                  <option value="Hispanic" data-i18n="raceHispanic">هسباني</option>
+                  <option value="Asian" data-i18n="raceAsian">آسيوي</option>
+                  <option value="Other" data-i18n="raceOther">أخرى</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="card analytics-card-2">
+            <div class="ch">
+              <span class="num">2</span>
+              <div>
+                <h2 data-i18n="secUtilization">الإقامة والزيارات السابقة</h2>
+                <p data-i18n="secUtilizationSub">مدة الإقامة الحالية وتاريخ الزيارات</p>
+              </div>
+            </div>
+            <div class="g3">
+              <div>
+                <label class="lab" for="time_in_hospital" data-i18n="timeInHospital">مدة الإقامة</label>
+                <div class="sfx">
+                  <input id="time_in_hospital" name="time_in_hospital" class="inp" type="number" min="0" max="14" value="0" />
+                  <span data-i18n="daysUnit">يوم</span>
+                </div>
+              </div>
+              <div>
+                <label class="lab" for="num_medications" data-i18n="numMedications">عدد الأدوية الحالية</label>
+                <input id="num_medications" name="num_medications" class="inp" type="number" min="0" max="81" value="0" />
+              </div>
+              <div>
+                <label class="lab" for="num_procedures" data-i18n="numProcedures">عدد الإجراءات الطبية</label>
+                <input id="num_procedures" name="num_procedures" class="inp" type="number" min="0" max="6" value="0" />
+              </div>
+              <div>
+                <label class="lab" for="number_inpatient" data-i18n="inpatientVisits">زيارات التنويم السابقة</label>
+                <input id="number_inpatient" name="number_inpatient" class="inp" type="number" min="0" max="21" value="0" />
+              </div>
+              <div>
+                <label class="lab" for="number_emergency" data-i18n="emergencyVisits">زيارات الطوارئ السابقة</label>
+                <input id="number_emergency" name="number_emergency" class="inp" type="number" min="0" max="76" value="0" />
+              </div>
+              <div>
+                <label class="lab" for="number_outpatient" data-i18n="outpatientVisits">زيارات العيادات الخارجية</label>
+                <input id="number_outpatient" name="number_outpatient" class="inp" type="number" min="0" max="42" value="0" />
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="ch">
+              <span class="num">3</span>
+              <div>
+                <h2 data-i18n="secClinical">التحاليل والتشخيص الرئيسي</h2>
+                <p data-i18n="secClinicalSub">نتائج المعمل وبيانات الدخول والخروج</p>
+              </div>
+            </div>
+            <div class="g3">
+              <div>
+                <label class="lab" for="primary_diag_category" data-i18n="primaryDiag">التشخيص الرئيسي (ICD-9)</label>
+                <select id="primary_diag_category" name="primary_diag_category" class="inp" required>
+                  <option value="" selected disabled data-i18n="selectPlaceholder">اختر...</option>
+                  <option value="1" data-i18n="diagCirculatory">الجهاز الدوري والقلب</option>
+                  <option value="2" data-i18n="diagRespiratory">الجهاز التنفسي</option>
+                  <option value="3" data-i18n="diagDigestive">الجهاز الهضمي</option>
+                  <option value="4" data-i18n="diagDiabetes">السكري ومضاعفاته (250.xx)</option>
+                  <option value="5" data-i18n="diagInjury">إصابات وحوادث</option>
+                  <option value="6" data-i18n="diagMusculo">العظام والمفاصل</option>
+                  <option value="7" data-i18n="diagGenito">المسالك البولية</option>
+                  <option value="8" data-i18n="diagNeoplasms">الأورام</option>
+                  <option value="0" data-i18n="diagOther">أخرى</option>
+                </select>
+              </div>
+              <div>
+                <label class="lab" for="admission_type_id" data-i18n="admissionType">نوع الدخول</label>
+                <select id="admission_type_id" name="admission_type_id" class="inp" required>
+                  <option value="" selected disabled data-i18n="selectPlaceholder">اختر...</option>
+                  <option value="1" data-i18n="admEmergency">طوارئ / عاجل</option>
+                  <option value="3" data-i18n="admElective">اختياري</option>
+                  <option value="5" data-i18n="admOther">أخرى</option>
+                </select>
+              </div>
+              <div>
+                <label class="lab" for="discharge_disposition_id" data-i18n="dischargeDisp">حالة الخروج</label>
+                <select id="discharge_disposition_id" name="discharge_disposition_id" class="inp" required>
+                  <option value="" selected disabled data-i18n="selectPlaceholder">اختر...</option>
+                  <option value="1" data-i18n="disHome">خروج إلى المنزل</option>
+                  <option value="2" data-i18n="disFacility">نقل إلى منشأة رعاية</option>
+                  <option value="7" data-i18n="disAma">خروج على مسؤولية المريض</option>
+                  <option value="10" data-i18n="disOtherFac">منشأة طبية أخرى</option>
+                  <option value="18" data-i18n="disUnknown">أخرى / غير محدد</option>
+                </select>
+              </div>
+              <div>
+                <label class="lab" for="number_diagnoses" data-i18n="numDiagnoses">عدد التشخيصات</label>
+                <input id="number_diagnoses" name="number_diagnoses" class="inp" type="number" min="0" max="16" value="0" />
+              </div>
+              <div>
+                <label class="lab" for="A1Cresult" data-i18n="a1c">نتيجة السكر التراكمي A1C</label>
+                <select id="A1Cresult" name="A1Cresult" class="inp" required>
+                  <option value="" selected disabled data-i18n="selectPlaceholder">اختر...</option>
+                  <option value="None" data-i18n="labNone">لم يُجرَ التحليل</option>
+                  <option value="Norm" data-i18n="labNorm">طبيعي</option>
+                  <option value="&gt;7" data-i18n="a1cAbove7">أعلى من 7%</option>
+                  <option value="&gt;8" data-i18n="a1cAbove8">أعلى من 8% (مرتفع)</option>
+                </select>
+              </div>
+              <div>
+                <label class="lab" for="max_glu_serum" data-i18n="maxGlu">أعلى قياس جلوكوز</label>
+                <select id="max_glu_serum" name="max_glu_serum" class="inp" required>
+                  <option value="" selected disabled data-i18n="selectPlaceholder">اختر...</option>
+                  <option value="None" data-i18n="labNone">لم يُجرَ التحليل</option>
+                  <option value="Norm" data-i18n="labNorm">طبيعي</option>
+                  <option value="&gt;200" data-i18n="gluAbove200">أعلى من 200 mg/dL</option>
+                  <option value="&gt;300" data-i18n="gluAbove300">أعلى من 300 mg/dL</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="card analytics-card-4">
+            <div class="ch">
+              <span class="num">4</span>
+              <div>
+                <h2 data-i18n="secMeds">أدوية السكري الموصوفة</h2>
+                <p data-i18n="secMedsSub">اختر الأدوية الموصوفة للمريض</p>
+              </div>
+            </div>
+            <div class="meds-wrap">
+              <div id="medGrid" class="med-grid"></div>
+              <button type="button" id="toggleExtraMeds" class="btn btn-dashed no-print" data-i18n="moreMeds">+ أدوية إضافية</button>
+            </div>
+          </section>
+
+          <div class="no-print">
+            <button type="submit" id="predictBtn" class="predict-btn">
+              <span data-i18n="predictBtn">احسب احتمالية إعادة الدخول خلال 30 يومًا</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Sticky Risk Assessment Panel -->
+        <aside class="side card" id="resultPanel">
+          <div class="side-top no-print">
+            <div>
+              <div class="side-model-label" data-i18n="primaryModelLabel">النموذج الأساسي</div>
+              <div dir="ltr" class="side-model-name">Random Forest</div>
+            </div>
+            <button type="button" id="printBtn" class="btn btn-sm" data-i18n="printReport">طباعة / PDF</button>
+          </div>
+
+          <hr class="dl" />
+
+          <div class="risk-title" data-i18n="riskResultTitle">احتمالية إعادة الدخول خلال 30 يومًا</div>
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 220 125" width="260" role="img" aria-label="Readmission Probability">
+              <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#E3ECEA" stroke-width="14" stroke-linecap="round" pathLength="100"></path>
+              <path id="gaugeFill" d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#0F9A6E" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"></path>
+            </svg>
+            <div id="gaugePercent" class="gauge-percent">--%</div>
+          </div>
+
+          <div class="tier-wrap">
+            <span id="tierBadge" class="tier-badge tier-low">--</span>
+          </div>
+
+          <div class="threshold-wrap" dir="ltr">
+            <div class="threshold-bar">
+              <div class="threshold-seg seg-low"></div>
+              <div class="threshold-seg seg-mod"></div>
+              <div class="threshold-seg seg-high"></div>
+              <div id="thresholdMarker" class="threshold-marker" style="left: 0%"></div>
+            </div>
+            <div class="threshold-labels">
+              <span class="tl-0">0%</span>
+              <span class="tl-35">35%</span>
+              <span class="tl-60">60%</span>
+              <span class="tl-100">100%</span>
+            </div>
+          </div>
+
+          <p id="recommendationBox" class="recommendation-box"></p>
+
+          <hr class="dl" />
+
+          <h3 class="side-heading" data-i18n="modelConsensus">مقارنة النماذج الثلاثة</h3>
+          <div id="consensusList"></div>
+          <p class="consensus-note" data-i18n="consensusNote">
+            يُعد نموذج Random Forest المرجع الأساسي (AUC 0.98)؛ وقد تختلف نتائج Decision Tree وLogistic Regression في الحالات المعقدة.
+          </p>
+
+          <hr class="dl" />
+
+          <h3 class="side-heading" data-i18n="riskDrivers">أبرز العوامل السريرية المؤثرة</h3>
+          <div id="driversList"></div>
+
+          <div id="historySection" class="history-section" hidden>
+            <hr class="dl" />
+            <div class="history-head">
+              <h3 class="side-heading" style="margin:0" data-i18n="recentHistory">التقييمات الأخيرة</h3>
+              <button type="button" id="clearHistoryBtn" class="text-clear-btn no-print" data-i18n="clearHistory">مسح</button>
+            </div>
+            <div id="historyList" class="history-list"></div>
+          </div>
+        </aside>
+      </main>
+
+      <!-- TAB 2: Cohort & Model Analytics -->
+      <main id="analyticsView" class="layout layout-analytics" hidden>
+        <div class="analytics-col">
+          <section class="card analytics-card-1">
+            <div class="ch">
+              <span class="num">1</span>
+              <div>
+                <h2 data-i18n="modelPerfTitle">مقارنة أداء النماذج</h2>
+                <p data-i18n="modelPerfSub">مقاييس التقييم على بيانات الاختبار</p>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="t">
+                <thead>
+                  <tr>
+                    <th scope="col" class="col-model" data-i18n="colModel">النموذج</th>
+                    <th scope="col" class="col-acc" data-i18n="colAcc">Accuracy</th>
+                    <th scope="col" data-i18n="colPrec">Precision</th>
+                    <th scope="col" data-i18n="colRec">Recall</th>
+                    <th scope="col" data-i18n="colF1">F1</th>
+                    <th scope="col" data-i18n="colAuc">AUC</th>
+                  </tr>
+                </thead>
+                <tbody id="metricsTableBody"></tbody>
+              </table>
+            </div>
+            <p class="table-note" data-i18n="modelTableNote">النموذج المظلل هو النموذج الأساسي المستخدم في صفحة تقييم المريض.</p>
+          </section>
+
+          <section class="card analytics-card-2">
+            <div class="ch">
+              <span class="num">2</span>
+              <div>
+                <h2 data-i18n="trainingSummaryTitle">ملخص بيانات التدريب</h2>
+                <p data-i18n="trainingSummarySub">نظرة سريعة على مجموعة البيانات</p>
+              </div>
+            </div>
+            <div class="s3" id="kpiStrip"></div>
+          </section>
+
+          <section class="card analytics-card-4">
+            <div class="ch">
+              <span class="num">4</span>
+              <div>
+                <h2 data-i18n="cohortChartsTitle">توزيع إعادة الدخول حسب العمر والتشخيص</h2>
+                <p data-i18n="cohortChartsSub">النسبة الفعلية لإعادة الدخول خلال 30 يومًا في مجموعة البيانات</p>
+              </div>
+            </div>
+            <div class="cohort-sub-grid">
+              <div>
+                <h3 class="mini-chart-title" data-i18n="ageChartTitle">حسب الفئة العمرية</h3>
+                <div id="ageBars"></div>
+              </div>
+              <div>
+                <h3 class="mini-chart-title" data-i18n="diagChartTitle">حسب التشخيص الرئيسي</h3>
+                <div id="diagBars"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="card analytics-card-3">
+          <div class="ch ch-between">
+            <div class="ch-left">
+              <span class="num">3</span>
+              <div>
+                <h2 data-i18n="featImpTitle">أهم العوامل المؤثرة</h2>
+                <p data-i18n="featImpSub">أهمية المتغيرات في النموذج المختار</p>
+              </div>
+            </div>
+            <select id="impModelSelect" class="mini-select" aria-label="Model">
+              <option value="random_forest">Random Forest</option>
+              <option value="decision_tree">Decision Tree</option>
+              <option value="logistic_regression">Logistic Regression</option>
+            </select>
+          </div>
+          <div id="featureImpBars"></div>
+        </aside>
+      </main>
+
+      <footer class="app-footer" data-i18n="footerDisclaimer">
+        هذه الأداة لدعم القرار السريري فقط، ولا تغني عن تقدير الطبيب المعالج.
+      </footer>
+    </div>
+
+    <script src="/static/app.js?v=7"></script>
+  </body>
+</html>

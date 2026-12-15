@@ -4,7 +4,6 @@ import warnings
 import joblib
 import numpy as np
 import pandas as pd
-import scipy.stats as sp_stats
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, precision_score, recall_score, roc_auc_score
@@ -98,6 +97,10 @@ def train():
     df["number_outpatient_log1p"] = np.log1p(df["number_outpatient"])
     df["number_emergency_log1p"] = np.log1p(df["number_emergency"])
     df["number_inpatient_log1p"] = np.log1p(df["number_inpatient"])
+    df["service_utilization_log1p"] = np.log1p(df["service_utilization"])
+    df["num_active_meds"] = df[MED_KEYS].sum(axis=1)
+    df["meds_per_day"] = df["num_medications"] / df["time_in_hospital"].clip(lower=1)
+    df["inpatient_ratio"] = df["number_inpatient"] / (df["service_utilization"] + 1.0)
 
     df_unique = df.drop_duplicates(subset=["patient_nbr"], keep="first").copy()
 
@@ -135,37 +138,82 @@ def train():
         "age", "time_in_hospital", "num_lab_procedures", "num_procedures",
         "num_medications", "number_diagnoses", "numchange",
         "number_outpatient_log1p", "number_emergency_log1p", "number_inpatient_log1p",
+        "service_utilization_log1p", "num_active_meds", "meds_per_day", "inpatient_ratio",
     ]
+    df_unique["level1_diag1"] = df_unique["level1_diag1"].astype("object")
+
+    # Split BEFORE scaling, outlier filtering, or SMOTE to prevent any data leakage
+    train_df, test_df = train_test_split(
+        df_unique, test_size=0.20, random_state=0, stratify=df_unique["readmitted"]
+    )
+    train_df = train_df.copy()
+    test_df = test_df.copy()
+
     scaler_stats = {}
     for col in numerics:
-        mean_val = float(df_unique[col].mean())
-        std_val = float(df_unique[col].std(ddof=0))
-        scaler_stats[col] = {"mean": mean_val, "std": std_val if std_val > 0 else 1.0}
-        df_unique[col] = (df_unique[col] - mean_val) / scaler_stats[col]["std"]
+        mean_val = float(train_df[col].mean())
+        std_val = float(train_df[col].std(ddof=0))
+        std_val = std_val if std_val > 0 else 1.0
+        scaler_stats[col] = {"mean": mean_val, "std": std_val}
+        train_df[col] = (train_df[col] - mean_val) / std_val
+        test_df[col] = (test_df[col] - mean_val) / std_val
 
-    z_mask = (np.abs(sp_stats.zscore(df_unique[numerics])) < 3).all(axis=1)
-    df2 = df_unique.loc[z_mask].copy()
-    df2["level1_diag1"] = df2["level1_diag1"].astype("object")
+    # Filter extreme z-score outliers only from training data; keep test set untouched
+    z_mask = (np.abs(train_df[numerics]) < 3).all(axis=1)
+    train_df = train_df.loc[z_mask].copy()
 
-    df_pd = pd.get_dummies(
-        df2,
-        columns=["gender", "admission_type_id", "discharge_disposition_id", "admission_source_id", "max_glu_serum", "A1Cresult", "level1_diag1"],
-        drop_first=True,
-    )
-    df_pd = pd.concat([df_pd, pd.get_dummies(df_pd["race"])], axis=1)
-    df_pd.drop(["race"], inplace=True, axis=1)
+    dummy_cols = [
+        "gender", "admission_type_id", "discharge_disposition_id",
+        "admission_source_id", "max_glu_serum", "A1Cresult", "level1_diag1",
+    ]
+    train_pd = pd.get_dummies(train_df, columns=dummy_cols, drop_first=True)
+    train_pd = pd.concat([train_pd, pd.get_dummies(train_pd["race"])], axis=1)
+    train_pd.drop(["race"], inplace=True, axis=1)
 
-    feature_cols = [c for c in FEATURE_SET_NO_INT if c in df_pd.columns]
-    X = df_pd[feature_cols].astype(float)
-    y = df_pd["readmitted"].astype(int)
+    test_pd = pd.get_dummies(test_df, columns=dummy_cols, drop_first=True)
+    test_pd = pd.concat([test_pd, pd.get_dummies(test_pd["race"])], axis=1)
+    test_pd.drop(["race"], inplace=True, axis=1)
 
-    X_res, y_res = simple_smote(X, y, random_state=20)
-    X_train, X_test, y_train, y_test = train_test_split(X_res, y_res, test_size=0.20, random_state=0)
+    feature_cols = [c for c in FEATURE_SET_NO_INT if c in train_pd.columns]
+    X_train = train_pd[feature_cols].astype(float)
+    y_train = train_pd["readmitted"].astype(int)
+    X_test = test_pd.reindex(columns=feature_cols, fill_value=0.0).astype(float)
+    y_test = test_pd["readmitted"].astype(int)
 
+    # Use class_weight="balanced" on real training data instead of SMOTE
+    # (SMOTE interpolates binary one-hot features into fractional artifacts that cause trees to overfit)
     models_cfg = {
-        "random_forest": ("Random Forest", RandomForestClassifier(n_estimators=25, max_depth=25, criterion="gini", min_samples_split=10, random_state=42, n_jobs=-1)),
-        "decision_tree": ("Decision Tree", DecisionTreeClassifier(max_depth=28, criterion="entropy", min_samples_split=10, random_state=42)),
-        "logistic_regression": ("Logistic Regression", LogisticRegression(max_iter=1000, random_state=42)),
+        "random_forest": (
+            "Random Forest",
+            RandomForestClassifier(
+                n_estimators=300,
+                max_depth=12,
+                min_samples_leaf=25,
+                max_features="sqrt",
+                class_weight="balanced_subsample",
+                random_state=42,
+                n_jobs=-1,
+            ),
+        ),
+        "decision_tree": (
+            "Decision Tree",
+            DecisionTreeClassifier(
+                max_depth=6,
+                min_samples_leaf=80,
+                class_weight="balanced",
+                criterion="gini",
+                random_state=42,
+            ),
+        ),
+        "logistic_regression": (
+            "Logistic Regression",
+            LogisticRegression(
+                C=0.1,
+                max_iter=1000,
+                class_weight="balanced",
+                random_state=42,
+            ),
+        ),
     }
 
     trained_models = {}
@@ -180,8 +228,8 @@ def train():
             "id": key,
             "name": label,
             "accuracy": round(float(accuracy_score(y_test, preds)), 4),
-            "precision": round(float(precision_score(y_test, preds)), 4),
-            "recall": round(float(recall_score(y_test, preds)), 4),
+            "precision": round(float(precision_score(y_test, preds, zero_division=0)), 4),
+            "recall": round(float(recall_score(y_test, preds, zero_division=0)), 4),
             "roc_auc": round(float(roc_auc_score(y_test, probs)), 4),
         }
         model_metrics.append(metrics)

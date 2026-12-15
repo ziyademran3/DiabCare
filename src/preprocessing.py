@@ -14,7 +14,8 @@ MED_KEYS = [
 FEATURE_SET_NO_INT = [
     "age", "time_in_hospital", "num_procedures", "num_medications",
     "number_outpatient_log1p", "number_emergency_log1p", "number_inpatient_log1p",
-    "number_diagnoses", "metformin", "repaglinide", "nateglinide",
+    "service_utilization_log1p", "num_active_meds", "meds_per_day", "inpatient_ratio",
+    "number_diagnoses", "diabetesMed", "metformin", "repaglinide", "nateglinide",
     "chlorpropamide", "glimepiride", "glipizide", "glyburide", "pioglitazone",
     "rosiglitazone", "acarbose", "tolazamide", "insulin", "glyburide-metformin",
     "AfricanAmerican", "Asian", "Caucasian", "Hispanic", "Other", "gender_1",
@@ -64,18 +65,34 @@ def encode_single_patient(patient_dict: dict, feature_cols: List[str], scaler_st
         s = scaler_stats.get(name, {"mean": 0.0, "std": 1.0})
         return (raw_val - s["mean"]) / s["std"]
 
+    outpatient = float(patient_dict["number_outpatient"])
+    emergency = float(patient_dict["number_emergency"])
+    inpatient = float(patient_dict["number_inpatient"])
+    stay = float(patient_dict["time_in_hospital"])
+    meds_count = float(patient_dict["num_medications"])
+    service_util = outpatient + emergency + inpatient
+
     row["age"] = std("age", float(patient_dict["age_group"]))
-    row["time_in_hospital"] = std("time_in_hospital", float(patient_dict["time_in_hospital"]))
+    row["time_in_hospital"] = std("time_in_hospital", stay)
     row["num_procedures"] = std("num_procedures", float(patient_dict["num_procedures"]))
-    row["num_medications"] = std("num_medications", float(patient_dict["num_medications"]))
-    row["number_outpatient_log1p"] = std("number_outpatient_log1p", float(np.log1p(patient_dict["number_outpatient"])))
-    row["number_emergency_log1p"] = std("number_emergency_log1p", float(np.log1p(patient_dict["number_emergency"])))
-    row["number_inpatient_log1p"] = std("number_inpatient_log1p", float(np.log1p(patient_dict["number_inpatient"])))
+    row["num_medications"] = std("num_medications", meds_count)
+    row["number_outpatient_log1p"] = std("number_outpatient_log1p", float(np.log1p(outpatient)))
+    row["number_emergency_log1p"] = std("number_emergency_log1p", float(np.log1p(emergency)))
+    row["number_inpatient_log1p"] = std("number_inpatient_log1p", float(np.log1p(inpatient)))
+    row["service_utilization_log1p"] = std("service_utilization_log1p", float(np.log1p(service_util)))
+    row["meds_per_day"] = std("meds_per_day", meds_count / max(stay, 1.0))
+    row["inpatient_ratio"] = std("inpatient_ratio", inpatient / (service_util + 1.0))
     row["number_diagnoses"] = std("number_diagnoses", float(patient_dict["number_diagnoses"]))
 
+    active_med_count = 0
     for med, active in patient_dict.get("medications", {}).items():
+        if active:
+            active_med_count += 1
         if med in row and active:
             row[med] = 1.0
+    row["num_active_meds"] = std("num_active_meds", float(active_med_count))
+    if "diabetesMed" in row:
+        row["diabetesMed"] = 1.0 if active_med_count > 0 else 0.0
 
     race = patient_dict.get("race", "Caucasian")
     if race in row:

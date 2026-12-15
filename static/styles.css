@@ -6,8 +6,8 @@
   --bg-track: #E6EDF2;
   --ink-primary: #13293D;
   --ink-heading: #0E2237;
-  --ink-secondary: #33485C;
-  --ink-muted: #566B7E;
+  --ink-secondary: #26384A;
+  --ink-muted: #3E5266;
   --border-card: #DFE6ED;
   --border-input: #C6D2DD;
   --border-hover: #8FA5B8;
@@ -54,7 +54,7 @@ select {
 
 .root {
   min-height: 100vh;
-  padding: 0 0 48px;
+  padding: 0 0 56px;
 }
 
 [hidden] {
@@ -500,10 +500,19 @@ select {
 }
 
 /* Sticky Result Sidebar */
-.side {
+.side-col {
   position: sticky;
   top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.side {
   padding: 20px;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  scrollbar-width: thin;
   transition: box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
@@ -755,6 +764,18 @@ select {
   transition: width 0.4s ease;
 }
 
+.divergence-note {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--risk-mod-bg);
+  border: 1px solid #F3D18A;
+  color: var(--risk-mod-ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
 .consensus-note {
   margin: 12px 0 0;
   font-size: 12px;
@@ -996,7 +1017,7 @@ select {
 
 .frow {
   display: grid;
-  grid-template-columns: 150px 1fr 52px;
+  grid-template-columns: 150px 1fr 56px;
   align-items: center;
   gap: 12px;
   margin-bottom: 16px;
@@ -1037,8 +1058,39 @@ select {
   gap: 24px;
 }
 
+.chart-avg-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.chart-avg-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 0;
+  border-top: 2px dashed #13293D;
+}
+
+.cohort-chart .trk {
+  overflow: visible;
+}
+
+.trk-avg-line {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 0;
+  border-left: 2px dashed #13293D;
+  z-index: 2;
+  pointer-events: none;
+}
+
 .mini-chart-title {
-  margin: 0 0 14px;
+  margin: 0 0 8px;
   font-size: 14px;
   font-weight: 700;
   color: var(--ink-secondary);
@@ -1047,10 +1099,11 @@ select {
 /* Footer */
 .app-footer {
   max-width: 1440px;
-  margin: 20px auto 0;
-  padding: 0 24px;
-  font-size: 12px;
-  line-height: 1.7;
+  margin: 28px auto 0;
+  padding: 16px 24px 32px;
+  border-top: 1px solid var(--border-divider);
+  font-size: 12.5px;
+  line-height: 1.75;
   color: var(--ink-muted);
 }
 
@@ -1077,8 +1130,12 @@ select {
   .g3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .side {
+  .side-col {
     position: static !important;
+  }
+  .side {
+    max-height: none;
+    overflow-y: visible;
   }
   .s3,
   .cohort-sub-grid {
@@ -1112,6 +1169,10 @@ select {
   .root {
     background: #FFFFFF;
     padding: 0;
+  }
+  .side {
+    max-height: none;
+    overflow: visible;
   }
   .layout-predictor {
     grid-template-columns: 1fr !important;

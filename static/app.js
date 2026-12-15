@@ -45,6 +45,16 @@ const FEATURE_LABELS = {
     discharge_disposition_id_18: 'Discharge: Unknown/Other',
     number_emergency_log1p: 'Prior Emergency Visits',
     number_outpatient_log1p: 'Prior Outpatient Visits',
+    service_utilization_log1p: 'Total Service Utilization',
+    num_active_meds: 'Active Diabetes Meds',
+    meds_per_day: 'Meds Per Day',
+    inpatient_ratio: 'Inpatient Visit Ratio',
+    diabetesMed: 'Diabetes Med Prescribed',
+    AfricanAmerican: 'Race: African American',
+    Asian: 'Race: Asian',
+    Caucasian: 'Race: Caucasian',
+    Hispanic: 'Race: Hispanic',
+    Other: 'Race: Other',
     gender_1: 'Gender (Male)',
     insulin: 'Insulin Prescribed',
     metformin: 'Metformin Prescribed',
@@ -71,8 +81,12 @@ const FEATURE_LABELS = {
     admission_type_id_5: 'Admission: Other',
     admission_source_id_4: 'Source: Hospital Transfer',
     admission_source_id_7: 'Source: Emergency Room',
-    A1Cresult: 'HbA1c Result',
+    admission_source_id_9: 'Source: Unknown',
+    'max_glu_serum_1.0': 'Elevated Glucose Serum',
     max_glu_serum: 'Max Glucose Serum',
+    A1Cresult_0: 'HbA1c Result (Normal)',
+    A1Cresult_1: 'HbA1c Result (Elevated)',
+    A1Cresult: 'HbA1c Result',
   },
   ar: {
     number_inpatient_log1p: 'زيارات تنويم سابقة',
@@ -87,20 +101,30 @@ const FEATURE_LABELS = {
     discharge_disposition_id_18: 'حالة الخروج: أخرى',
     number_emergency_log1p: 'زيارات الطوارئ',
     number_outpatient_log1p: 'زيارات العيادات',
+    service_utilization_log1p: 'إجمالي استخدام الخدمات الصحية',
+    num_active_meds: 'عدد الأدوية النشطة',
+    meds_per_day: 'معدل الأدوية يوميًا',
+    inpatient_ratio: 'نسبة زيارات التنويم',
+    diabetesMed: 'صرف أدوية السكري',
+    AfricanAmerican: 'العرق: أمريكي من أصل أفريقي',
+    Asian: 'العرق: آسيوي',
+    Caucasian: 'العرق: قوقازي',
+    Hispanic: 'العرق: هسباني',
+    Other: 'العرق / الخلفية: أخرى',
     gender_1: 'النوع (ذكر)',
     insulin: 'دواء الأنسولين',
     metformin: 'دواء الميتفورمين',
-    glipizide: 'دواء Glipizide',
-    glimepiride: 'دواء Glimepiride',
-    glyburide: 'دواء Glyburide',
-    pioglitazone: 'دواء Pioglitazone',
-    rosiglitazone: 'دواء Rosiglitazone',
-    repaglinide: 'دواء Repaglinide',
-    nateglinide: 'دواء Nateglinide',
-    chlorpropamide: 'دواء Chlorpropamide',
-    acarbose: 'دواء Acarbose',
-    tolazamide: 'دواء Tolazamide',
-    'glyburide-metformin': 'دواء Glyburide-Metformin',
+    glipizide: 'دواء غليبيزيد',
+    glimepiride: 'دواء غليميبيريد',
+    glyburide: 'دواء غليبوريد',
+    pioglitazone: 'دواء بيوغليتازون',
+    rosiglitazone: 'دواء روزيغليتازون',
+    repaglinide: 'دواء ريباغلينيد',
+    nateglinide: 'دواء ناتيجلينيد',
+    chlorpropamide: 'دواء كلوربروباميد',
+    acarbose: 'دواء أكاربوز',
+    tolazamide: 'دواء تولازاميد',
+    'glyburide-metformin': 'دواء غليبوريد-ميتفورمين',
     'level1_diag1_1.0': 'تشخيص: الجهاز الدوري',
     'level1_diag1_2.0': 'تشخيص: الجهاز التنفسي',
     'level1_diag1_3.0': 'تشخيص: الجهاز الهضمي',
@@ -113,6 +137,10 @@ const FEATURE_LABELS = {
     admission_type_id_5: 'دخول: أخرى',
     admission_source_id_4: 'مصدر الدخول: تحويل مستشفى',
     admission_source_id_7: 'مصدر الدخول: الطوارئ',
+    admission_source_id_9: 'مصدر الدخول: غير محدد',
+    'max_glu_serum_1.0': 'ارتفاع الجلوكوز بالدم',
+    A1Cresult_0: 'نتيجة A1C (طبيعي)',
+    A1Cresult_1: 'نتيجة A1C (مرتفع)',
     A1Cresult: 'نتيجة A1C',
     max_glu_serum: 'قياس الجلوكوز',
   },
@@ -167,6 +195,16 @@ const I18N = {
     moreMeds: '+ Extra medications',
     lessMeds: '− Hide extra medications',
     ageGroup: 'Age Bracket',
+    age1: '0–10 yrs',
+    age2: '10–20 yrs',
+    age3: '20–30 yrs',
+    age4: '30–40 yrs',
+    age5: '40–50 yrs',
+    age6: '50–60 yrs',
+    age7: '60–70 yrs',
+    age8: '70–80 yrs',
+    age9: '80–90 yrs',
+    age10: '90–100 yrs',
     gender: 'Gender',
     race: 'Race / Ethnicity',
     female: 'Female',
@@ -227,7 +265,8 @@ const I18N = {
     recMod: 'Recommendation: Review glycemic therapy and schedule a follow-up call within 7 days.',
     recHigh: 'Recommendation: Intensive discharge planning, medication reconciliation, and 48–72h follow-up.',
     modelConsensus: 'Three-Model Comparison',
-    consensusNote: 'Random Forest is the primary calibrated model (AUC 0.98); Decision Tree and Logistic Regression are shown for comparison and may diverge on complex cases.',
+    divergenceNote: 'Model estimates vary noticeably for this case; treat this result as an indicative estimate rather than a definitive judgment.',
+    consensusNote: 'Random Forest is the primary calibrated model (AUC 0.63); Decision Tree and Logistic Regression are shown for comparison and may diverge on complex cases.',
     riskDrivers: 'Key Clinical Risk Drivers',
     recentHistory: 'Recent Assessments',
     clearHistory: 'Clear',
@@ -246,6 +285,7 @@ const I18N = {
     featImpSub: 'Feature importance in the selected model',
     ageChartTitle: 'By Age Bracket',
     diagChartTitle: 'By Primary Diagnosis',
+    overallAvgLabel: 'Overall average',
     colModel: 'Model',
     colAcc: 'Accuracy',
     colPrec: 'Precision',
@@ -277,6 +317,16 @@ const I18N = {
     moreMeds: '+ أدوية إضافية',
     lessMeds: '− إخفاء الأدوية الإضافية',
     ageGroup: 'الفئة العمرية',
+    age1: '0–10 سنوات',
+    age2: '10–20 سنة',
+    age3: '20–30 سنة',
+    age4: '30–40 سنة',
+    age5: '40–50 سنة',
+    age6: '50–60 سنة',
+    age7: '60–70 سنة',
+    age8: '70–80 سنة',
+    age9: '80–90 سنة',
+    age10: '90–100 سنة',
     gender: 'النوع',
     race: 'العرق / الخلفية',
     female: 'أنثى',
@@ -337,7 +387,8 @@ const I18N = {
     recMod: 'التوصية: مراجعة خطة علاج السكري ومتابعة هاتفية خلال 7 أيام بعد الخروج.',
     recHigh: 'التوصية: تخطيط خروج مكثف، مراجعة الأدوية، وموعد متابعة خلال 48–72 ساعة.',
     modelConsensus: 'مقارنة النماذج الثلاثة',
-    consensusNote: 'يُعد نموذج Random Forest المرجع الأساسي (AUC 0.98)؛ وقد تختلف نتائج Decision Tree وLogistic Regression في الحالات المعقدة.',
+    divergenceNote: 'تتباين تقديرات النماذج لهذه الحالة؛ يُرجى التعامل مع النتيجة كتقدير استرشادي وليس حكمًا نهائيًا.',
+    consensusNote: 'يُعد نموذج Random Forest المرجع الأساسي (AUC 0.63)؛ وقد تختلف نتائج Decision Tree وLogistic Regression في الحالات المعقدة.',
     riskDrivers: 'أبرز العوامل السريرية المؤثرة',
     recentHistory: 'التقييمات الأخيرة',
     clearHistory: 'مسح',
@@ -356,6 +407,7 @@ const I18N = {
     featImpSub: 'أهمية المتغيرات في النموذج المختار',
     ageChartTitle: 'حسب الفئة العمرية',
     diagChartTitle: 'حسب التشخيص الرئيسي',
+    overallAvgLabel: 'المتوسط العام',
     colModel: 'النموذج',
     colAcc: 'Accuracy',
     colPrec: 'Precision',
@@ -506,6 +558,12 @@ function resetPredictionView() {
     )
     .join('');
 
+  const divNote = document.getElementById('divergenceNote');
+  if (divNote) {
+    divNote.hidden = true;
+    divNote.textContent = '';
+  }
+
   document.getElementById('driversList').innerHTML = `
     <div class="fac"><p style="margin:0">${t.driversIdle}</p></div>
   `;
@@ -571,7 +629,8 @@ function renderPrediction(data) {
 
   const consensusEl = document.getElementById('consensusList');
   consensusEl.innerHTML = '';
-  Object.keys(data.all_models).forEach((mId) => {
+  const modelEntries = Object.keys(data.all_models);
+  modelEntries.forEach((mId) => {
     const item = data.all_models[mId];
     const barColor = item.probability >= 60 ? '#DC2626' : item.probability >= 35 ? '#C2700A' : '#0F9A6E';
 
@@ -586,6 +645,19 @@ function renderPrediction(data) {
     `;
     consensusEl.appendChild(row);
   });
+
+  const divNote = document.getElementById('divergenceNote');
+  if (divNote) {
+    const probs = modelEntries.map((mId) => Number(data.all_models[mId].probability));
+    const spread = probs.length > 1 ? Math.max(...probs) - Math.min(...probs) : 0;
+    if (spread >= 15) {
+      divNote.textContent = t.divergenceNote;
+      divNote.hidden = false;
+    } else {
+      divNote.hidden = true;
+      divNote.textContent = '';
+    }
+  }
 
   const driversEl = document.getElementById('driversList');
   driversEl.innerHTML = '';
@@ -645,36 +717,63 @@ function renderAnalytics() {
 
   renderFeatureImportances();
 
-  const maxAge = Math.max(...cs.age_breakdown.map((a) => a.readmit_rate), 1);
-  document.getElementById('ageBars').innerHTML = cs.age_breakdown
-    .map(
-      (row) => `
+  const avgRate = Number(cs.readmission_rate_pct) || 9.07;
+  const avgLegendHtml = `
+    <div class="chart-avg-legend">
+      <span class="chart-avg-swatch" aria-hidden="true"></span>
+      <span>${t.overallAvgLabel}: <b dir="ltr">${avgRate}%</b></span>
+    </div>
+  `;
+
+  const sortedAge = [...cs.age_breakdown].sort((a, b) => b.readmit_rate - a.readmit_rate);
+  const maxAge = Math.max(...sortedAge.map((a) => a.readmit_rate), avgRate, 1);
+  const ageAvgLeft = Math.min(100, (avgRate / maxAge) * 100);
+  document.getElementById('ageBars').innerHTML =
+    avgLegendHtml +
+    `<div class="cohort-chart">${sortedAge
+      .map((row, idx) => {
+        const ageRange = row.age_group.replace('-', '–');
+        const ageText =
+          currentLang === 'ar'
+            ? row.age_group === '0-10'
+              ? `${ageRange} سنوات`
+              : `${ageRange} سنة`
+            : `${ageRange} yrs`;
+        const barColor = idx === 0 ? '#0E7C86' : '#9ABEC4';
+        return `
       <div class="frow">
-        <span class="frow-label" dir="ltr">[${row.age_group})</span>
+        <span class="frow-label">${ageText}</span>
         <div class="trk">
-          <div class="fill" style="width:${Math.max(4, (row.readmit_rate / maxAge) * 100)}%;background:${row.readmit_rate >= 10 ? '#C2700A' : '#0E7C86'}"></div>
+          <div class="fill" style="width:${Math.max(4, (row.readmit_rate / maxAge) * 100)}%;background:${barColor}"></div>
+          <span class="trk-avg-line" style="left:${ageAvgLeft}%" title="${t.overallAvgLabel}: ${avgRate}%"></span>
         </div>
         <b dir="ltr">${row.readmit_rate}%</b>
       </div>
-    `
-    )
-    .join('');
+    `;
+      })
+      .join('')}</div>`;
 
-  const maxDiag = Math.max(...cs.diag_breakdown.map((d) => d.readmit_rate), 1);
+  const sortedDiag = [...cs.diag_breakdown].sort((a, b) => b.readmit_rate - a.readmit_rate);
+  const maxDiag = Math.max(...sortedDiag.map((d) => d.readmit_rate), avgRate, 1);
+  const diagAvgLeft = Math.min(100, (avgRate / maxDiag) * 100);
   const diagLabels = currentLang === 'ar' ? DIAG_LABELS.ar : {};
-  document.getElementById('diagBars').innerHTML = cs.diag_breakdown
-    .map(
-      (row) => `
+  document.getElementById('diagBars').innerHTML =
+    avgLegendHtml +
+    `<div class="cohort-chart">${sortedDiag
+      .map((row, idx) => {
+        const barColor = idx === 0 ? '#0E7C86' : '#9ABEC4';
+        return `
       <div class="frow">
         <span class="frow-label">${diagLabels[row.category] || row.category}</span>
         <div class="trk">
-          <div class="fill" style="width:${Math.max(4, (row.readmit_rate / maxDiag) * 100)}%;background:#3A9AA3"></div>
+          <div class="fill" style="width:${Math.max(4, (row.readmit_rate / maxDiag) * 100)}%;background:${barColor}"></div>
+          <span class="trk-avg-line" style="left:${diagAvgLeft}%" title="${t.overallAvgLabel}: ${avgRate}%"></span>
         </div>
         <b dir="ltr">${row.readmit_rate}%</b>
       </div>
-    `
-    )
-    .join('');
+    `;
+      })
+      .join('')}</div>`;
 }
 
 function renderFeatureImportances() {
@@ -698,7 +797,7 @@ function renderFeatureImportances() {
         <div class="trk">
           <div class="fill" style="width:${pct}%;background:${barColor}"></div>
         </div>
-        <b dir="ltr">${item.importance.toFixed(2)}</b>
+        <b dir="ltr">${(item.importance * 100).toFixed(1)}%</b>
       </div>
     `;
     })
@@ -742,6 +841,16 @@ function clearHistory() {
   renderHistory();
 }
 
+function formatHistoryAge(rawLabel) {
+  const match = String(rawLabel || '').match(/(\d+)\s*[-–]\s*(\d+)/);
+  if (!match) return rawLabel || '';
+  const range = `${match[1]}–${match[2]}`;
+  if (currentLang === 'ar') {
+    return match[1] === '0' ? `${range} سنوات` : `${range} سنة`;
+  }
+  return `${range} yrs`;
+}
+
 function renderHistory() {
   const section = document.getElementById('historySection');
   const listEl = document.getElementById('historyList');
@@ -757,10 +866,11 @@ function renderHistory() {
   section.hidden = false;
   listEl.innerHTML = items
     .map((it) => {
+      const ageText = formatHistoryAge(it.ageLabel);
       const summary =
         currentLang === 'ar'
-          ? `${it.ageLabel} • إقامة ${it.stay} ي • تنويم ${it.inpatient}`
-          : `${it.ageLabel} • ${it.stay}d stay • ${it.inpatient} inp`;
+          ? `${ageText} • إقامة ${it.stay} ي • تنويم ${it.inpatient}`
+          : `${ageText} • ${it.stay}d stay • ${it.inpatient} inp`;
       return `
       <div class="history-item">
         <div class="history-meta">

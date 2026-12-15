@@ -15,7 +15,7 @@
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/static/styles.css?v=10" />
+    <link rel="stylesheet" href="/static/styles.css?v=11" />
   </head>
   <body>
     <div id="appRoot" dir="rtl" class="root">
@@ -101,18 +101,18 @@
             <div class="g3">
               <div>
                 <label class="lab" for="age_group" data-i18n="ageGroup">الفئة العمرية</label>
-                <select id="age_group" name="age_group" class="inp" dir="ltr" required>
+                <select id="age_group" name="age_group" class="inp" required>
                   <option value="" selected disabled data-i18n="selectPlaceholder">اختر...</option>
-                  <option value="1">[0-10)</option>
-                  <option value="2">[10-20)</option>
-                  <option value="3">[20-30)</option>
-                  <option value="4">[30-40)</option>
-                  <option value="5">[40-50)</option>
-                  <option value="6">[50-60)</option>
-                  <option value="7">[60-70)</option>
-                  <option value="8">[70-80)</option>
-                  <option value="9">[80-90)</option>
-                  <option value="10">[90-100)</option>
+                  <option value="1" data-i18n="age1">0–10 سنوات</option>
+                  <option value="2" data-i18n="age2">10–20 سنة</option>
+                  <option value="3" data-i18n="age3">20–30 سنة</option>
+                  <option value="4" data-i18n="age4">30–40 سنة</option>
+                  <option value="5" data-i18n="age5">40–50 سنة</option>
+                  <option value="6" data-i18n="age6">50–60 سنة</option>
+                  <option value="7" data-i18n="age7">60–70 سنة</option>
+                  <option value="8" data-i18n="age8">70–80 سنة</option>
+                  <option value="9" data-i18n="age9">80–90 سنة</option>
+                  <option value="10" data-i18n="age10">90–100 سنة</option>
                 </select>
               </div>
               <div>
@@ -260,16 +260,11 @@
               <button type="button" id="toggleExtraMeds" class="btn btn-dashed no-print" data-i18n="moreMeds">+ أدوية إضافية</button>
             </div>
           </section>
-
-          <div class="no-print">
-            <button type="submit" id="predictBtn" class="predict-btn">
-              <span data-i18n="predictBtn">احسب احتمالية إعادة الدخول خلال 30 يومًا</span>
-            </button>
-          </div>
         </form>
 
-        <!-- Sticky Risk Assessment Panel -->
-        <aside class="side card" id="resultPanel">
+        <!-- Sticky Risk Assessment Panel + Action Button -->
+        <div class="side-col">
+          <aside class="side card" id="resultPanel">
           <div class="side-top no-print">
             <div>
               <div class="side-model-label" data-i18n="primaryModelLabel">النموذج الأساسي</div>
@@ -314,8 +309,9 @@
 
           <h3 class="side-heading" data-i18n="modelConsensus">مقارنة النماذج الثلاثة</h3>
           <div id="consensusList"></div>
+          <p id="divergenceNote" class="divergence-note" hidden></p>
           <p class="consensus-note" data-i18n="consensusNote">
-            يُعد نموذج Random Forest المرجع الأساسي (AUC 0.98)؛ وقد تختلف نتائج Decision Tree وLogistic Regression في الحالات المعقدة.
+            يُعد نموذج Random Forest المرجع الأساسي (AUC 0.63)؛ وقد تختلف نتائج Decision Tree وLogistic Regression في الحالات المعقدة.
           </p>
 
           <hr class="dl" />
@@ -332,6 +328,13 @@
             <div id="historyList" class="history-list"></div>
           </div>
         </aside>
+
+        <div class="no-print">
+          <button type="submit" id="predictBtn" form="predictForm" class="predict-btn">
+            <span data-i18n="predictBtn">احسب احتمالية إعادة الدخول خلال 30 يومًا</span>
+          </button>
+        </div>
+        </div>
       </main>
 
       <!-- TAB 2: Cohort & Model Analytics -->
@@ -419,6 +422,6 @@
       </footer>
     </div>
 
-    <script src="/static/app.js?v=7"></script>
+    <script src="/static/app.js?v=8"></script>
   </body>
 </html>

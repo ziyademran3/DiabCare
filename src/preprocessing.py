@@ -11,11 +11,36 @@ MED_KEYS = [
     "tolbutamide", "acetohexamide",
 ]
 
+TOP_SPECIALTIES = [
+    "InternalMedicine",
+    "Emergency/Trauma",
+    "Family/GeneralPractice",
+    "Cardiology",
+    "Surgery-General",
+    "Nephrology",
+    "Orthopedics",
+    "Orthopedics-Reconstructive",
+    "Radiologist",
+    "Pulmonology",
+    "Psychiatry",
+]
+
+
+def map_medical_specialty(val: str) -> str:
+    """Group rare medical specialties into 'Other' and '?' into 'Missing'."""
+    s = str(val).strip()
+    if s in ("?", "", "nan", "None"):
+        return "Missing"
+    return s if s in TOP_SPECIALTIES else "Other"
+
+
 FEATURE_SET_NO_INT = [
     "age", "time_in_hospital", "num_procedures", "num_medications",
     "number_outpatient_log1p", "number_emergency_log1p", "number_inpatient_log1p",
     "service_utilization_log1p", "num_active_meds", "meds_per_day", "inpatient_ratio",
-    "number_diagnoses", "diabetesMed", "metformin", "repaglinide", "nateglinide",
+    "number_diagnoses", "inpatient_x_diagnoses", "stay_x_meds",
+    "has_prior_inpatient", "has_prior_emergency", "diag_same_1_2", "num_unique_diag_cats",
+    "diabetesMed", "metformin", "repaglinide", "nateglinide",
     "chlorpropamide", "glimepiride", "glipizide", "glyburide", "pioglitazone",
     "rosiglitazone", "acarbose", "tolazamide", "insulin", "glyburide-metformin",
     "AfricanAmerican", "Asian", "Caucasian", "Hispanic", "Other", "gender_1",
@@ -27,6 +52,16 @@ FEATURE_SET_NO_INT = [
     "level1_diag1_1.0", "level1_diag1_2.0", "level1_diag1_3.0",
     "level1_diag1_4.0", "level1_diag1_5.0", "level1_diag1_6.0",
     "level1_diag1_7.0", "level1_diag1_8.0",
+    "level1_diag2_1.0", "level1_diag2_2.0", "level1_diag2_3.0",
+    "level1_diag2_4.0", "level1_diag2_5.0", "level1_diag2_6.0",
+    "level1_diag2_7.0", "level1_diag2_8.0",
+    "level1_diag3_1.0", "level1_diag3_2.0", "level1_diag3_3.0",
+    "level1_diag3_4.0", "level1_diag3_5.0", "level1_diag3_6.0",
+    "level1_diag3_7.0", "level1_diag3_8.0",
+    "spec_Emergency/Trauma", "spec_Family/GeneralPractice", "spec_InternalMedicine",
+    "spec_Missing", "spec_Nephrology", "spec_Orthopedics",
+    "spec_Orthopedics-Reconstructive", "spec_Other", "spec_Psychiatry",
+    "spec_Pulmonology", "spec_Radiologist", "spec_Surgery-General",
 ]
 
 
@@ -82,7 +117,24 @@ def encode_single_patient(patient_dict: dict, feature_cols: List[str], scaler_st
     row["service_utilization_log1p"] = std("service_utilization_log1p", float(np.log1p(service_util)))
     row["meds_per_day"] = std("meds_per_day", meds_count / max(stay, 1.0))
     row["inpatient_ratio"] = std("inpatient_ratio", inpatient / (service_util + 1.0))
-    row["number_diagnoses"] = std("number_diagnoses", float(patient_dict["number_diagnoses"]))
+    num_diags = float(patient_dict["number_diagnoses"])
+    row["number_diagnoses"] = std("number_diagnoses", num_diags)
+    if "inpatient_x_diagnoses" in row:
+        row["inpatient_x_diagnoses"] = std("inpatient_x_diagnoses", float(np.log1p(inpatient * num_diags)))
+    if "stay_x_meds" in row:
+        row["stay_x_meds"] = std("stay_x_meds", float(np.log1p(stay * meds_count)))
+    if "has_prior_inpatient" in row:
+        row["has_prior_inpatient"] = 1.0 if inpatient > 0 else 0.0
+    if "has_prior_emergency" in row:
+        row["has_prior_emergency"] = 1.0 if emergency > 0 else 0.0
+
+    d1 = float(patient_dict["primary_diag_category"])
+    d2 = float(patient_dict.get("secondary_diag_category", d1))
+    d3 = float(patient_dict.get("tertiary_diag_category", d1))
+    if "diag_same_1_2" in row:
+        row["diag_same_1_2"] = 1.0 if d1 == d2 else 0.0
+    if "num_unique_diag_cats" in row:
+        row["num_unique_diag_cats"] = std("num_unique_diag_cats", float(len({d1, d2, d3})))
 
     active_med_count = 0
     for med, active in patient_dict.get("medications", {}).items():
@@ -124,9 +176,21 @@ def encode_single_patient(patient_dict: dict, feature_cols: List[str], scaler_st
     elif a1c in (">7", ">8") and "A1Cresult_1" in row:
         row["A1Cresult_1"] = 1.0
 
-    diag_col = f"level1_diag1_{patient_dict['primary_diag_category']}"
+    diag_col = f"level1_diag1_{d1}"
     if diag_col in row:
         row[diag_col] = 1.0
+
+    diag2_col = f"level1_diag2_{d2}"
+    if diag2_col in row:
+        row[diag2_col] = 1.0
+
+    diag3_col = f"level1_diag3_{d3}"
+    if diag3_col in row:
+        row[diag3_col] = 1.0
+
+    spec_col = f"spec_{map_medical_specialty(patient_dict.get('medical_specialty', '?'))}"
+    if spec_col in row:
+        row[spec_col] = 1.0
 
     return pd.DataFrame([[row[c] for c in feature_cols]], columns=feature_cols, dtype=np.float64)
 

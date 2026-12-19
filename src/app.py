@@ -65,8 +65,11 @@ class PatientInput(BaseModel):
     max_glu_serum: Literal["None", "Norm", ">200", ">300"] = "None"
     A1Cresult: Literal["None", "Norm", ">7", ">8"] = "None"
     primary_diag_category: float = Field(4.0)
+    secondary_diag_category: float = Field(4.0)
+    tertiary_diag_category: float = Field(4.0)
+    medical_specialty: str = Field("?")
     medications: Dict[str, bool] = Field(default_factory=lambda: {"metformin": True, "insulin": True})
-    model_id: Literal["random_forest", "decision_tree", "logistic_regression"] = "random_forest"
+    model_id: Literal["random_forest", "decision_tree", "logistic_regression", "hist_gradient_boosting"] = "random_forest"
 
 
 @app.get("/api/health")

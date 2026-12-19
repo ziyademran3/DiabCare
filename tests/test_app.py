@@ -25,7 +25,7 @@ class TestDiabCareApp(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         data = res.json()
         self.assertEqual(data["status"], "ok")
-        self.assertEqual(data["models_loaded"], 3)
+        self.assertEqual(data["models_loaded"], 4)
 
     def test_analytics_endpoint(self):
         res = self.client.get("/api/analytics")
@@ -33,7 +33,7 @@ class TestDiabCareApp(unittest.TestCase):
         data = res.json()
         self.assertIn("cohort_summary", data)
         self.assertIn("model_metrics", data)
-        self.assertEqual(len(data["model_metrics"]), 3)
+        self.assertEqual(len(data["model_metrics"]), 4)
 
     def test_predict_endpoint(self):
         payload = {

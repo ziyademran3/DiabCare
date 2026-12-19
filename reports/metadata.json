@@ -182,153 +182,211 @@
     {
       "id": "random_forest",
       "name": "Random Forest",
-      "accuracy": 0.7116,
-      "precision": 0.1391,
-      "recall": 0.4201,
-      "roc_auc": 0.63
+      "threshold": 0.5356,
+      "accuracy": 0.7858,
+      "precision": 0.1553,
+      "recall": 0.3067,
+      "f1_score": 0.2062,
+      "roc_auc": 0.6346
     },
     {
       "id": "decision_tree",
       "name": "Decision Tree",
-      "accuracy": 0.6116,
-      "precision": 0.123,
-      "recall": 0.5351,
-      "roc_auc": 0.6099
+      "threshold": 0.5114,
+      "accuracy": 0.6611,
+      "precision": 0.1293,
+      "recall": 0.4772,
+      "f1_score": 0.2035,
+      "roc_auc": 0.6092
     },
     {
       "id": "logistic_regression",
       "name": "Logistic Regression",
-      "accuracy": 0.6236,
-      "precision": 0.1357,
-      "recall": 0.5865,
-      "roc_auc": 0.6364
+      "threshold": 0.4911,
+      "accuracy": 0.5926,
+      "precision": 0.1292,
+      "recall": 0.6085,
+      "f1_score": 0.2132,
+      "roc_auc": 0.639
+    },
+    {
+      "id": "hist_gradient_boosting",
+      "name": "Hist Gradient Boost",
+      "threshold": 0.5615,
+      "accuracy": 0.7702,
+      "precision": 0.1547,
+      "recall": 0.3434,
+      "f1_score": 0.2133,
+      "roc_auc": 0.6307
     }
   ],
   "feature_importances": {
     "random_forest": [
       {
         "feature": "discharge_disposition_id_2",
-        "importance": 0.1364
+        "importance": 0.1211
+      },
+      {
+        "feature": "stay_x_meds",
+        "importance": 0.0971
       },
       {
         "feature": "meds_per_day",
-        "importance": 0.1037
+        "importance": 0.0736
       },
       {
         "feature": "num_medications",
-        "importance": 0.1012
+        "importance": 0.0682
       },
       {
         "feature": "time_in_hospital",
-        "importance": 0.0874
+        "importance": 0.0594
       },
       {
         "feature": "age",
-        "importance": 0.0759
+        "importance": 0.0573
       },
       {
         "feature": "number_diagnoses",
-        "importance": 0.0586
+        "importance": 0.0409
       },
       {
         "feature": "num_procedures",
-        "importance": 0.046
+        "importance": 0.0318
       },
       {
         "feature": "num_active_meds",
-        "importance": 0.0322
+        "importance": 0.0248
       },
       {
-        "feature": "gender_1",
-        "importance": 0.0199
-      },
-      {
-        "feature": "inpatient_ratio",
-        "importance": 0.0193
+        "feature": "num_unique_diag_cats",
+        "importance": 0.0182
       }
     ],
     "decision_tree": [
       {
         "feature": "discharge_disposition_id_2",
-        "importance": 0.4322
+        "importance": 0.4183
       },
       {
         "feature": "time_in_hospital",
-        "importance": 0.1077
+        "importance": 0.0918
       },
       {
         "feature": "age",
-        "importance": 0.0812
+        "importance": 0.0785
       },
       {
         "feature": "number_diagnoses",
-        "importance": 0.0783
+        "importance": 0.076
       },
       {
         "feature": "inpatient_ratio",
-        "importance": 0.0518
-      },
-      {
-        "feature": "num_procedures",
-        "importance": 0.0289
-      },
-      {
-        "feature": "num_active_meds",
-        "importance": 0.0283
+        "importance": 0.0375
       },
       {
         "feature": "insulin",
-        "importance": 0.0274
+        "importance": 0.0319
+      },
+      {
+        "feature": "num_active_meds",
+        "importance": 0.0301
+      },
+      {
+        "feature": "stay_x_meds",
+        "importance": 0.0273
       },
       {
         "feature": "meds_per_day",
-        "importance": 0.0271
+        "importance": 0.0249
       },
       {
         "feature": "admission_type_id_3",
-        "importance": 0.0201
+        "importance": 0.0194
       }
     ],
     "logistic_regression": [
       {
         "feature": "discharge_disposition_id_10",
-        "importance": 0.1421
+        "importance": 0.0808
       },
       {
         "feature": "discharge_disposition_id_2",
-        "importance": 0.093
+        "importance": 0.0585
       },
       {
         "feature": "chlorpropamide",
-        "importance": 0.0767
+        "importance": 0.0478
+      },
+      {
+        "feature": "spec_Psychiatry",
+        "importance": 0.0391
       },
       {
         "feature": "repaglinide",
-        "importance": 0.0567
-      },
-      {
-        "feature": "discharge_disposition_id_18",
-        "importance": 0.0437
+        "importance": 0.0349
       },
       {
         "feature": "discharge_disposition_id_7",
-        "importance": 0.0418
+        "importance": 0.0274
       },
       {
         "feature": "tolazamide",
-        "importance": 0.0413
+        "importance": 0.0269
+      },
+      {
+        "feature": "spec_Family/GeneralPractice",
+        "importance": 0.0246
       },
       {
         "feature": "admission_source_id_4",
-        "importance": 0.0397
+        "importance": 0.0243
       },
       {
-        "feature": "diabetesMed",
-        "importance": 0.0365
+        "feature": "discharge_disposition_id_18",
+        "importance": 0.023
+      }
+    ],
+    "hist_gradient_boosting": [
+      {
+        "feature": "discharge_disposition_id_2",
+        "importance": 0.4107
       },
       {
-        "feature": "Other",
-        "importance": 0.0288
+        "feature": "number_diagnoses",
+        "importance": 0.0707
+      },
+      {
+        "feature": "age",
+        "importance": 0.0646
+      },
+      {
+        "feature": "service_utilization_log1p",
+        "importance": 0.0437
+      },
+      {
+        "feature": "number_inpatient_log1p",
+        "importance": 0.0432
+      },
+      {
+        "feature": "num_active_meds",
+        "importance": 0.0374
+      },
+      {
+        "feature": "time_in_hospital",
+        "importance": 0.0266
+      },
+      {
+        "feature": "level1_diag1_2.0",
+        "importance": 0.026
+      },
+      {
+        "feature": "metformin",
+        "importance": 0.0249
+      },
+      {
+        "feature": "inpatient_ratio",
+        "importance": 0.0214
       }
     ]
   },
@@ -345,6 +403,12 @@
     "meds_per_day",
     "inpatient_ratio",
     "number_diagnoses",
+    "inpatient_x_diagnoses",
+    "stay_x_meds",
+    "has_prior_inpatient",
+    "has_prior_emergency",
+    "diag_same_1_2",
+    "num_unique_diag_cats",
     "diabetesMed",
     "metformin",
     "repaglinide",
@@ -384,6 +448,34 @@
     "level1_diag1_5.0",
     "level1_diag1_6.0",
     "level1_diag1_7.0",
-    "level1_diag1_8.0"
+    "level1_diag1_8.0",
+    "level1_diag2_1.0",
+    "level1_diag2_2.0",
+    "level1_diag2_3.0",
+    "level1_diag2_4.0",
+    "level1_diag2_5.0",
+    "level1_diag2_6.0",
+    "level1_diag2_7.0",
+    "level1_diag2_8.0",
+    "level1_diag3_1.0",
+    "level1_diag3_2.0",
+    "level1_diag3_3.0",
+    "level1_diag3_4.0",
+    "level1_diag3_5.0",
+    "level1_diag3_6.0",
+    "level1_diag3_7.0",
+    "level1_diag3_8.0",
+    "spec_Emergency/Trauma",
+    "spec_Family/GeneralPractice",
+    "spec_InternalMedicine",
+    "spec_Missing",
+    "spec_Nephrology",
+    "spec_Orthopedics",
+    "spec_Orthopedics-Reconstructive",
+    "spec_Other",
+    "spec_Psychiatry",
+    "spec_Pulmonology",
+    "spec_Radiologist",
+    "spec_Surgery-General"
   ]
 }

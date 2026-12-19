@@ -289,13 +289,14 @@ def train():
         top_idx = np.argsort(imp)[::-1][:10]
         feature_importances[key] = [{"feature": feature_cols[i], "importance": round(float(imp[i]), 4)} for i in top_idx]
 
-    header = f"| {'Model':<20} | {'Recall':>8} | {'F1-Score':>8} | {'ROC-AUC':>8} |"
-    sep = f"|{'-' * 22}|{'-' * 10}|{'-' * 10}|{'-' * 10}|"
+    header = f"| {'Model':<20} | {'Accuracy':>8} | {'Recall':>8} | {'F1-Score':>8} | {'ROC-AUC':>8} |"
+    sep = f"|{'-' * 22}|{'-' * 10}|{'-' * 10}|{'-' * 10}|{'-' * 10}|"
     print("\n" + header)
     print(sep)
     for m in model_metrics:
         print(
-            f"| {m['name']:<20} | {m['recall'] * 100:>7.2f}% | {m['f1_score'] * 100:>7.2f}% | {m['roc_auc'] * 100:>7.2f}% |"
+            f"| {m['name']:<20} | {m['accuracy'] * 100:>7.2f}% | {m['recall'] * 100:>7.2f}% | "
+            f"{m['f1_score'] * 100:>7.2f}% | {m['roc_auc'] * 100:>7.2f}% |"
         )
     print()
 
